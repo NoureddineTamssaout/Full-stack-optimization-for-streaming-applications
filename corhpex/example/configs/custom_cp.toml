@@ -1,0 +1,87 @@
+#-----------------------------------------------------------------------------
+# Copyright 2025 IFPEN (www.ifpenergiesnouvelles.com) Inria (inria.fr)
+# See the top-level LICENSE file for details.
+#-----------------------------------------------------------------------------
+name = "exp-cp"
+meta_rep = 1
+stat_fn = ["mean", "med"]
+res_dir = "exp-cp"
+algo = "all"
+
+######################
+###### Metrics #######
+######################
+[metrics]
+
+[metrics.likwid.options]
+groups = ["ENERGY"]
+use_api = true
+mode = 0
+
+######################
+
+[[metrics.likwid.metrics]]
+id = "energy"
+section = "TABLE,Region Compute,Group 1 Metric"
+groups = ["ENERGY"]
+fields = ["Energy Core [J]"]
+cols = [1]
+
+
+[[metrics.likwid.metrics]]
+id = "clock"
+section = "TABLE,Region Compute,Group 1 Metric"
+groups = ["ENERGY"]
+fields = ["Clock [MHz]"]
+cols = [1]
+
+[[metrics.likwid.metrics]]
+id = "rdtsc"
+section = "TABLE,Region Compute,Group 1 Metric"
+groups = ["ENERGY"]
+fields = ["Runtime (RDTSC) [s]"]
+cols = [1]
+
+
+
+
+######################
+##### Benchmarks #####
+######################
+
+[[benchmarks]]
+name = "Vecto friendly benchmark"
+id = "cp-bench"
+root_dir = "cp"
+compile_cmd = "mkdir -p build;cd build;rm -rf ./*;cmake -DCMAKE_BUILD_TYPE=NoFlags -DCMAKE_CXX_FLAGS='-march=native -funroll-all-loops -O3 <compile_flags>' ..;make;cd -"
+
+[[benchmarks.apps]]
+name = "Capillary Pressure Law"
+id = "cp"
+root_dir = "build"
+exec_cmd = "bench --iter=100000 --size=10032 <exec_flags> <variants>"
+variants = ["../example_set"]
+variant_names = ["rand"]
+
+######################
+####### Space ########
+######################
+
+[exploration-space]
+
+force = true  
+
+[[exploration-space.envcmd]]
+name = "sudo /usr/sbin/wrmsr -a 0x1A4"
+id = "prefetch"
+values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+reset = 0
+
+[[exploration-space.envcmd]]
+# this path should be changed to an absolute value -- todo
+name = "sudo /home/ntamssao/dev/streampu-corhpex/scripts/freq.sh 63"
+id = "freq"
+values = ["1000MHz","1500MHz", "2000MHz", "2500MHz", "3000MHz"]
+reset = "2000MHz"
+
+

@@ -1,0 +1,141 @@
+name = "exp-streampu"
+meta_rep = 1
+stat_fn = ["mean", "med"]
+res_dir = "exp-streampu"
+algo = "RL"
+
+[algo_params]
+n_episodes = 100               # 
+max_steps_per_episode = 200    # shorter episodes since env change takes time
+target = "edp"                  # still your metric
+target_stat = "med"             # median is good
+force = true
+
+learning_rate = 0.005           # smaller step, avoids overfitting noisy env
+epsilon_start = 0.9             # high exploration initially
+epsilon_end = 0.2               # keep some exploration
+epsilon_decay = 0.99            # slower decay to explore longer
+
+gamma = 0.95                    # care more about future (EDP can have inertia)
+batch_size = 16                 # more stable updates
+memory_size = 2000              # larger buffer, can store more transitions
+target_update = 10              # keep
+
+hidden_size = 64                # slightly larger model: can learn complex patterns
+seed_value = 42
+save = true
+
+######################
+###### Metrics #######
+######################
+
+[metrics]
+
+[metrics.likwid.options]
+groups = ["ENERGY"]
+mode = 0
+
+
+[[metrics.likwid.metrics]]
+id = "energy"
+section = "TABLE,Group 1 Metric,ENERGY"
+groups = ["ENERGY"]
+fields = ["Energy [J]"]
+cols = [1]
+
+[[metrics.likwid.metrics]]
+id = "clock"
+section = "TABLE,Group 1 Metric,ENERGY"
+groups = ["ENERGY"]
+fields = ["Clock [MHz]"]
+cols = [1]
+
+[[metrics.likwid.metrics]]
+id = "rdtsc"
+section = "TABLE,Group 1 Metric,ENERGY"
+groups = ["ENERGY"]
+fields = ["Runtime (RDTSC) [s]"]
+cols = [1]
+
+
+
+
+[[metrics.streampu]]
+id = "elapsed_time"
+line = 4
+word = 3
+
+[[metrics.streampu]]
+id = "throughput"
+line = 5
+word = 3
+
+
+
+
+
+
+
+
+#[[metrics.computed]]
+#id = "data"
+#expr = "throughput * elapsed_time"
+
+
+[[metrics.computed]]
+id = "edp"
+expr = "rdtsc * energy"
+
+
+
+######################
+##### Benchmarks #####
+######################
+[[benchmarks]]
+name = "StreamPU Benchmark"
+id = "streampu-bench"
+root_dir = "/home/ntamssao/dev/streampu-corhpex/dvbs2"
+compile_cmd = """echo "compile" """
+
+
+
+
+[[benchmarks.apps]]
+name = "StreamPU Test"
+id = "streampu-test"
+root_dir = "build"
+exec_cmd= """./bin/dvbs2_rx --sim-stats --src-type USER --src-path ../conf/src/K_14232.src --rad-type USER_BIN --rad-rx-file-path out_tx_noisy.bin -F 8 --mod-cod QPSK-S_8/9 --dec-implem NMS --dec-ite 10 --dec-simd INTER --snk-path /dev/null --rad-rx-no-loop --no-wl-phases -R $OMP_NUM_THREADS"""
+
+
+
+variants = [""]
+variant_names = ["default"]
+
+
+
+
+######################
+####### Space ########
+######################
+[exploration-space]
+
+
+[[exploration-space.envcmd]]
+name = "sudo /usr/sbin/wrmsr -a 0x1A4"
+id = "prefetch"
+values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+reset = 0
+
+
+[[exploration-space.envcmd]]
+name = "sudo /home/ntamssao/dev/streampu-corhpex/scripts/freq.sh 63"
+id = "freq"
+values = ["1000MHz", "1250MHz", "1500MHz", "1750MHz", "2000MHz", "2250MHz", "2500MHz", "2750MHz", "3000MHz", "3250MHz", "3500MHz"]
+reset = "2000MHz"
+
+
+[[exploration-space.envvars]]
+name = "OMP_NUM_THREADS"
+id = "th"
+values = [8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64]
+
